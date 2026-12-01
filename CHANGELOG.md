@@ -5,6 +5,40 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] - TBD
+### Added
+- Added AI disclosure section to `.github/PULL_REQUEST_TEMPLATE.md`
+- Added `CLAUDE.md` with guidance for working in this repository with Claude Code
+- Added `CITATION.cff` with citation metadata for the HEMCO GitHub repository
+- Added `GOVERNANCE.md` describing the GEOS-Chem governance structure
+- Added `SECURITY.md` describing how to report a security vulnerability privately
+- Added `.gitattributes` to enforce LF line endings in the repository (CRLF for Windows `*.bat` files)
+- Added `.github/dependabot.yml` to open monthly version-update PRs for GitHub Actions against `main`
+- Added MAPL3 support for use in GCHP (in development) behind `MAPL3` preprocessor and CMake switches
+
+### Changed
+- Updated `.release/changeVersionNumbers.sh` to also update `version` and `date-released` in `CITATION.cff`, and to exit with an error if those edits did not land
+- Added read-only `permissions` blocks to the `ubuntu.yml`, `mac.yml`, and `windows.yml` GitHub Actions
+- Converted `GetMaskVal` in `src/Core/hco_calc_mod.F90` to an `ELEMENTAL` function instead of an OpenMP loop
+- Updated error messages such as `ERROR 1` to be more descriptive
+- Added explicit `SCHEDULE( STATIC )` clauses to OpenMP parallel loops that did not specify a schedule
+- Updated `hcoio_read_std_mod.F90` and `hcoio_read_pio_mod.F90` to report missing restart & data files separately from files that have no data for the requested time
+- Improved error message calls in certain places with previously no explanatory message
+
+### Fixed
+- Fixed Mac GitHub Actions workflow (`mac.yml`) failing with a `gfortran` module-version mismatch by building NetCDF-Fortran from source against each matrix `gcc_version`, instead of relying on Homebrew's bottle (which is always built against Homebrew's own default/latest `gcc`)
+- Fixed stale version number and release date in `CITATION.cff` (now 3.13.0)
+- Fixed various OpenMP parallelization issues (eliminating race conditions, adding COLLAPSE statement, changing SCHEDULE settings)
+- Fixed `Calc_SeaFlux` (in `src/Extensions/hcox_seaflux_mod.F90`) so that errors raised inside the OpenMP loop are no longer discarded
+- Fixed a race condition in `Calc_SeaFlux` where OpenMP threads wrote error messages into a shared string
+- Fixed `GetMaskVal` in `src/Core/hco_calc_mod.F90` so that fractional values are mirrored properly when `Oper == 3`
+- Restored the OpenMP parallel loop in `Evolve_Plume` (`src/Extensions/hcox_paranox_mod.F90`)
+- Fixed out-of-bounds error in routine `INTERPOL_LINWEIGHTS` (in `src/Extensions/hcox_paranox_mod.F90`)
+- Fixed `SrcFile_Parse` to test the cycle flag instead of the container type; This prevents searching back in time for data flagged with exact (`E`)
+
+### Removed
+- Removed obsolete variables from `hcox_seasalt_mod.F90`
+
 ## [3.13.0] - 2026-09-09
 ### Added
 - Added code blocks for MAPL3 code in development
