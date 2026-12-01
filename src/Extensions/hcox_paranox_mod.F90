@@ -1398,7 +1398,7 @@ CONTAINS
                        COL = HcoState%Diagn%HcoDiagnIDManual,                &
                        RC       = RC                                        )
    IF ( RC /= HCO_SUCCESS ) THEN
-      MSG = 'Error in "Diagn_Create" (PARANOX_O3_DEPOSITION_FLUX)"!' 
+      MSG = 'Error in "Diagn_Create" (PARANOX_O3_DEPOSITION_FLUX)!'
       CALL HCO_ERROR( MSG, RC, THISLOC=LOC )
       RETURN
    ENDIF
@@ -1411,7 +1411,7 @@ CONTAINS
                        COL = HcoState%Diagn%HcoDiagnIDManual,                &
                        RC       = RC                                         )
    IF ( RC /= HCO_SUCCESS ) THEN
-      MSG = 'Error in "Diagn_Create" (PARANOX_HNO3_DEPOSITION_FLUX)"!' 
+      MSG = 'Error in "Diagn_Create" (PARANOX_HNO3_DEPOSITION_FLUX)!'
       CALL HCO_ERROR( MSG, RC, THISLOC=LOC )
       RETURN
    ENDIF

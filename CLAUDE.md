@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Current version: **HEMCO 3.13.0**.
+Current version: **HEMCO 3.13.1**.
 
 ## Before making changes
 
@@ -66,7 +66,7 @@ Key CMake options (see top-level `CMakeLists.txt`):
 - `USE_REAL8` (ON/OFF, default ON) — HEMCO precision (`hp`) as 8-byte real
 - `OMP` (TRUE/FALSE, default TRUE) — OpenMP threading
 - `SANITIZE` (ON/OFF, GNU only, standalone builds) — address/leak/UB sanitizers
-- `RUNDIR` — path to a HEMCO standalone run directory (must contain `HEMCO_sa_Spec.rc`); defaults to `..`
+- `RUNDIR` — path to a HEMCO standalone run directory; defaults to `..` (resolved from the build directory, so the repo root, not `run/`). It is **not** actually validated: `CMakeLists.txt` tests `EXISTS ${RUNDIR}/HEMCO_sa_Spec.rc`, but its fallback `elseif(NOT EXISTS RUNDIR)` tests the literal string `RUNDIR` rather than the variable, so it is always true. A directory without `HEMCO_sa_Spec.rc` therefore never reaches the `FATAL_ERROR`; it silently sets `BUILD_WITHOUT_RUNDIR` and installs nowhere. The default `..` always takes this path.
 - `CMAKE_BUILD_TYPE` — `Release` (default), `Debug`, `RelWithDebInfo`
 
 Only **Intel** and **GNU** Fortran compilers are supported (`HEMCO_SUPPORTED_COMPILER_IDS`); anything else is a hard CMake error. Note that `IntelLLVM`/`ifx` is *not* in that list, so configuring with `ifx` fails.
@@ -83,6 +83,8 @@ Five GitHub Actions workflows live in `.github/workflows/`:
 - `lint-ci-workflows.yml` — runs `zizmor` over `.github/workflows/*.yml`. This is a GitHub-Actions **security** linter; there is no Fortran linter and no docs-build check in CI.
 - `stale.yml` — nightly stale-issue bot (issues only; PRs exempt)
 
+`.github/dependabot.yml` (not a workflow) opens one grouped PR per month with GitHub Actions version updates, targeting `dev/no-diff-to-benchmark` (per `GOVERNANCE.md`, never `main`). It covers only the `github-actions` ecosystem — the pip/conda pins in `docs/requirements.txt` and `docs/read_the_docs_environment.yml` must still be bumped by hand.
+
 Two things to keep in mind:
 
 - **CI is GNU-only.** Intel is accepted by `HEMCO_SUPPORTED_COMPILER_IDS` but is never exercised by any workflow, so Intel-specific breakage lands silently. Test Intel builds by hand.
@@ -95,7 +97,7 @@ Two things to keep in mind:
 ### Directory layout (`src/`)
 
 - **`Core/`** — the HEMCO engine itself (39 `.F90` files, including the I/O backends described below). Config file parsing (`hco_config_mod`, `hco_extlist_mod`); the emissions list and calculation engine (`hco_emislist_mod`, `hco_calc_mod`, `hco_readlist_mod`, `hco_datacont_mod`, `hco_filedata_mod`); state objects (`hco_state_mod`, `hco_types_mod`, `hco_arr_mod`, `hco_fluxarr_mod`); diagnostics (`hco_diagn_mod`, `hcoio_diagn_mod`); and supporting machinery you will likely need: `hco_clock_mod` and `hco_tidx_mod` (time), `hco_timeshift_mod`, `hco_interp_mod` and `hco_vertgrid_mod` (vertical/temporal regridding), `hco_geotools_mod`, `hco_unit_mod`, `hco_scale_mod`, `hco_restart_mod`, `hco_chartools_mod`, `hco_error_mod`, `hco_logfile_mod`. `hco_driver_mod.F90` is the INIT/RUN/FINAL driver (`HCO_Init`/`HCO_Run`/`HCO_Final`) for everything *not* handled by an extension.
-- **`Extensions/`** — self-contained emission/parameterization modules (`hcox_*_mod.F90`): MEGAN (biogenic), GFED/FINN/GFAS (biomass burning), sea salt/seaflux/paranox, dust, lightning NOx, soil NOx, volcano, iodine, POPs, Rn-Pb-Be, TOMAS aerosol variants. **17 extensions** are registered. Also here, and not extensions themselves: `hcox_state_mod.F90` (the `ExtState` object), `hcox_tools_mod.F90`, `drydep_toolbox_mod.F90`, `ocean_toolbox_mod.F90`, and `Preprocess/` (`finn.pl`, `gfed.pl` — offline inventory preprocessing).
+- **`Extensions/`** — self-contained emission/parameterization modules (`hcox_*_mod.F90`): MEGAN (biogenic), GFED/FINN/GFAS (biomass burning), sea salt/seaflux/paranox, dust, lightning NOx, soil NOx, volcano, iodine, POPs, Rn-Pb-Be, `Custom`, TOMAS aerosol variants. **17 extensions** are registered. Also here, and not extensions themselves: `hcox_state_mod.F90` (the `ExtState` object), `hcox_tools_mod.F90`, `drydep_toolbox_mod.F90`, `ocean_toolbox_mod.F90`, and `Preprocess/` (`finn.pl`, `gfed.pl` — offline inventory preprocessing).
 - **`Interfaces/`** — the boundary between HEMCO and each host model:
   - `Standalone/` — `hemco_standalone.F90` + `hcoi_standalone_mod.F90`, the standalone driver/executable. Always built.
   - `GEOS/` — ESMF `GridComp` wrapper (`HEMCO_GridCompMod.F90`) plus ten GEOS-specific `.rc` files (GMI and GOCART flavors), for NASA GEOS/GOCART/GMI coupling. Built only under `BUILD_GEOS_INTERFACE`.
@@ -104,6 +106,13 @@ Two things to keep in mind:
 - **`Shared/`** — host-agnostic utility code: `GeosUtil/` (`hco_regrid_a2a_mod.F90` regridding, `hco_julday_mod.F90`, `hco_henry_mod.F90`), `Headers/` (precision kinds in `hco_precision_mod.F90`, string parsing in `hco_charpak_mod.F90`, plus `hco_inquireMod.F90`), `NcdfUtil/` (netCDF read/write wrappers `hco_m_netcdf_io_*.F90` and the higher-level `hco_ncdf_mod.F90`).
 
 Build quirk: `Shared/GeosUtil/hco_julday_mod.F90` compiles into its own `JulDayHco` library rather than into `GeosUtilHco`.
+
+### Conventions and recent behavior worth knowing
+
+- **OpenMP:** every `!$OMP PARALLEL DO` in `src/` carries an explicit `SCHEDULE` clause (as of 3.13.1). Keep it that way when adding loops. Error flags inside parallel loops use a `REDUCTION` (e.g. `REDUCTION(.OR.:ERR)` or `REDUCTION(MAX:ERR)`) and are checked after the loop, rather than writing a shared `RC` or message string from threads.
+- **Masks:** `GetMaskVal` in `src/Core/hco_calc_mod.F90` is an `ELEMENTAL` function applied to whole arrays; operator 3 mirrors the (possibly fractional) mask value as `1 - mask`.
+- **Missing files vs. missing times:** `IO_ErrMsg` (in `hcoio_read_std_mod.F90`, mirrored in `hcoio_read_pio_mod.F90`) takes a `fileExists` argument and reports a file that does not exist separately from a file that has no data for the requested time.
+- **Nearby-date file search:** when a templated file (`$YYYY`, `$MM`, ...) is not found, `SrcFile_Parse` in `src/Core/hcoio_util_mod.F90` searches nearby dates. This search is skipped for data with the exact (`E`) cycle flag; the test is on the cycle flag (`Dta%CycleFlag`), not on the container type.
 
 ### Interface selection (`HEMCO_INTERFACE`) and I/O backends
 
@@ -128,7 +137,7 @@ Set by this repo's CMake: `USE_REAL8`, `NO_OMP` (when `OMP` is false), `NC_HAS_C
 
 Set only by **external** build systems, never by this CMake: `MODEL_CESM`, `MODEL_WRF`, `MODEL_GEOS`, `TOMAS*`, `MESSY`.
 
-`MAPL3` selects MAPL 3 rather than MAPL 2 within the `mapl` interface; it does **not** produce a distinct `HEMCO_INTERFACE`. It swaps link targets (`MAPL.base`/`MAPL.shared`/`MAPL.generic` → the single `MAPL` target) and adds the define. Its ~41 `#ifdef`/`#ifndef MAPL3` sites span eight files across Core, Shared *and* Interfaces — `hcoi_esmf_mod.F90`, `hco_restart_mod.F90`, `hco_geotools_mod.F90`, `hco_inquireMod.F90`, `hcoio_read_mapl_mod.F90`, `hcoio_write_mapl_mod.F90`, `HEMCO_GridCompMod.F90`, `hco_error_mod.F90` — so a change to MAPL-facing code means checking both arms in all of them, not just under `Interfaces/MAPL_ESMF/`.
+`MAPL3` selects MAPL 3 rather than MAPL 2 within the `mapl` interface; it does **not** produce a distinct `HEMCO_INTERFACE`. It swaps link targets (`MAPL.base`/`MAPL.shared`/`MAPL.generic` → the single `MAPL` target) and adds the define. Its ~62 `#if`/`#ifdef`/`#ifndef`/`#elif` lines testing `MAPL3` span eight files across Core, Shared *and* Interfaces — `hcoi_esmf_mod.F90`, `hco_restart_mod.F90`, `hco_geotools_mod.F90`, `hco_inquireMod.F90`, `hcoio_read_mapl_mod.F90`, `hcoio_write_mapl_mod.F90`, `HEMCO_GridCompMod.F90`, `hco_error_mod.F90` — so a change to MAPL-facing code means checking both arms in all of them, not just under `Interfaces/MAPL_ESMF/`.
 
 Two traps here:
 
@@ -155,7 +164,7 @@ Most HEMCO behavior (which extensions run, which data files feed which species, 
 
 Templates in `run/` (note the `.sample` suffixes — there is no bare `run/HEMCO_Diagn.rc`):
 - `HEMCO_Config.rc.sample`, `HEMCO_Diagn.rc.sample`, `HEMCO_sa_Config.template`
-- `HEMCO_sa_Spec.rc` (species; also the file `RUNDIR` is validated against), `HEMCO_sa_Time.rc`
+- `HEMCO_sa_Spec.rc` (species; also the file CMake looks for in `RUNDIR` — see the `RUNDIR` caveat under Building), `HEMCO_sa_Time.rc`
 - `HEMCO_sa_Grid.{4x5,2x25,05x0625,025x03125,0125x015625}.rc` — one per resolution
 - `createRunDir.sh`, `cleanRunDir.sh`, `runHEMCO.sh`, `download_data.py`/`download_data.yml`
 - `config_for_offline_emissions/` — sample `HEMCO_Config.rc` files for offline (DustL23M) emissions
@@ -165,7 +174,7 @@ Templates in `run/` (note the `.sample` suffixes — there is no bare `run/HEMCO
 
 Sphinx, published via readthedocs.org (`.readthedocs.yaml`). There is **no docs-build GitHub Action** — a broken docs build will not fail CI.
 
-- `docs/source/conf.py` holds `release = '3.13.0'` (hence its inclusion in the version-bump script) and enables `myst_parser`, which is what lets the root `.md` files be included as pages. `docs/source/reference/CONTRIBUTING.md` and `SUPPORT.md` are symlinks to the repo root.
+- `docs/source/conf.py` holds `release = '3.13.1'` (hence its inclusion in the version-bump script) and enables `myst_parser`, which is what lets the root `.md` files be included as pages. `docs/source/reference/CONTRIBUTING.md` and `SUPPORT.md` are symlinks to the repo root.
 - `docs/source/geos-chem-shared-docs` is this repo's **only git submodule**. `conf.py` resolves the logo, the favicon, and one of its two `bibtex_bibfiles` from inside it, so **the docs will not build without `git submodule update --init --recursive`**. The root-level `spack` symlink also points into it.
 - Dependencies are pinned twice and must be kept in step: `docs/requirements.txt` (pip; what ReadTheDocs installs) and `docs/read_the_docs_environment.yml` (conda, env name `rtd_env`).
 
@@ -182,6 +191,7 @@ make -C docs html      # output in docs/build/html
 - **Don't hand-edit version numbers.** Run `./changeVersionNumbers.sh X.Y.Z` from `.release/`. It updates all five places the version appears: `CMakeLists.txt` (the `VERSION` keyword of `project()`), `docs/source/conf.py`, `src/Core/hco_error_mod.F90` (`HCO_VERSION`), `CHANGELOG.md` (rewriting `[Unreleased] - TBD` to `[X.Y.Z] - <date>`), and `CITATION.cff` (`version:` and `date-released:`). There is also a reminder comment in `CMakeLists.txt` about keeping it in sync with `hco_error_mod.F90`. `.zenodo.json` carries no version and needs no bump. Two caveats:
   - For the first three files the script replaces the first `X.Y.Z`-shaped string on **every line**. Each file currently has exactly one such line, but adding another dotted three-part number to any of them (a dependency version, say) would get it rewritten too.
   - `sed` exits 0 whether or not it matched. The `CITATION.cff` edits are checked with `grep` and exit with an error if they did not land; the other files are not checked, so confirm with `git diff` after a bump.
+  - The `CHANGELOG.md` edit consumes the `## [Unreleased] - TBD` heading. Re-add that heading when work on the next version starts; if it is missing at the next bump, the CHANGELOG is silently left unchanged.
 - `CHANGELOG.md` follows Keep a Changelog / SemVer. **Every change needs an entry** — this is item 4 of `CONTRIBUTING.md`'s code checklist, not a suggestion.
 
 `CONTRIBUTING.md`'s code checklist, in full:

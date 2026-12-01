@@ -157,9 +157,12 @@ initialize the log file on the MPI root process:
 
    call Config_ReadFile(HcoConfig%amIRoot, HcoConfig, HcoConfigFile, 1, HMRC, IsDryRun=.false.)
 
-   ! Open the log file
+   ! Open the log file (root process only).  The logical unit number
+   ! of the opened log file is returned in HcoConfig%hcoLogLUN.
    if(masterproc) then
-      call HCO_LOGFILE_OPEN(HcoConfig%Err, RC=HMRC)
+      call HCO_LogFile_Open(HcoConfig%Err, HcoConfig%doVerbose, &
+                            RC=HMRC, logLUN=HcoConfig%hcoLogLUN)
+      if(HMRC /= HCO_SUCCESS) call endrun('Error opening HEMCO log file')
    endif
 
    call Config_ReadFile(HcoConfig%amIRoot, HcoConfig, HcoConfigFile, 2, HMRC, IsDryRun=.false.)

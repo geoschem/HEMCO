@@ -110,7 +110,7 @@ GFED
 
 Biomass burning emissions from the GFED model.
 
-- **Version**: GFED3 and GFED4 are available.
+- **Version**: GFED4
 - **Species**: NO, CO, ALK4, ACET, MEK, ALD2, PRPE, C2H2, C2H4, C3H8, CH2O,
   C2H6, SO2, NH3, BCPO, BCPI, OCPO, OCPI, POG1, POG2, MTPA, BENZ, TOLU, XYLE,
   NAP, EOH, MOH, SOAP, and others
@@ -664,8 +664,7 @@ configuration file (highlighted in GREEN):
 
 .. code-block:: kconfig
 
-   111    GFED              : on    CO/NO/ACET/ALK4
-      --> GFED3             :       false
+   111    GFED              : on    CO/NO/ACET/ALK4/...etc...
       --> GFED4             :       true
       --> GFED_daily        :       false
       --> GFED_3hourly      :       false
@@ -677,8 +676,7 @@ interest can be defined via setting :literal:`ScaleField`, e.g.
 
 .. code-block:: kconfig
 
-   111     GFED              : on    CO/NO/ACET/ALK4
-       --> GFED3             :       false
+   111     GFED              : on    CO/NO/ACET/ALK4/...etc...
        --> GFED4             :       true
        --> GFED_daily        :       false
        --> GFED_3hourly      :       false
@@ -734,7 +732,7 @@ is not yet included in ExtState, you will also have to add those
 The initialization call (:code:`HCOX_XXX_INIT`) should be used to
 initialize all extension variables and to read all settings from the
 HEMCO configuration file. There are a number of helper routines in
-:file:`HEMCO/src/Extensions/hco_extlist_mod.F90` to do this:
+:file:`HEMCO/src/Core/hco_extlist_mod.F90` to do this:
 
 - :code:`GetExtNr( ExtName )` returns the extension number for the
   given extension name. Will return –1 if extension is turned off!

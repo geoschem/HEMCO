@@ -53,10 +53,8 @@ To submit a batch job using SLURM:
 
    $ sbatch runHEMCO.sh
 
-Standard output will be sent to a log file :file:`HEMCO_SA.log` once
-the job is started. Standard error will be sent to a file specific to
-your scheduler, e.g. :file:`slurm-jobid.out` if using SLURM, unless
-you configure your run script to do otherwise.
+Standard output will be sent to a log file :file:`HEMCO_sa.log` once
+the job is started. Standard error will be merged into this file.
 
 If your computational cluster uses a different job scheduler,
 e.g. Grid Engine, LSF, or PBS, check with your IT staff or search the
@@ -79,7 +77,7 @@ There are several ways to verify that your run was successful.
   subdirectory;
 - The HEMCO log file :file:`HEMCO.log` ends with :literal:`HEMCO X.Y.Z
   FINISHED.`;
-- Standard output file :file:`HEMCO_SA.log` ends with
+- Standard output file :file:`HEMCO_sa.log` ends with
   :literal:`HEMCO_STANDALONE FINISHED!`;
 - The job scheduler log does not contain any error messages
 

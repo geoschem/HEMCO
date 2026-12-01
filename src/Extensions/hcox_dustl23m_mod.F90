@@ -490,7 +490,7 @@ CONTAINS
                              Inst%nSpcAlk,   RC                             )
        IF ( RC /= HCO_SUCCESS ) THEN
           MSG = 'Error encountered in "HCO_GetExtHcoId" (for DustAlk)'
-          CALL HCO_ERROR( 'ERROR 3', RC, THISLOC=LOC )
+          CALL HCO_ERROR( MSG, RC, THISLOC=LOC )
           RETURN
        ENDIF
     ENDIF
