@@ -23,7 +23,7 @@ copyright = '2026, GEOS-Chem Support Team'
 author = 'GEOS-Chem Support Team'
 
 # The full version, including alpha/beta/rc tags
-release = '3.13.0'
+release = '3.13.1'
 
 # -- General configuration ---------------------------------------------------
 
@@ -118,5 +118,6 @@ html_logo = "geos-chem-shared-docs/_static/GEOS-Chem_Logo_Light_Background.png"
 html_theme_options = {
     'logo_only': False,                        # Show logo & top text
     'style_nav_header_background': '#FCFCFC',  # 99% white for top left bkgrnd
+    'includehidden': False,                    # Don't show hidden toctree items    
 }
 
