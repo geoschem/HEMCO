@@ -38,7 +38,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -47,7 +47,7 @@ jobs:
 
       - name: Cache NetCDF-Fortran (built from source)
         id: netcdf-fortran-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/netcdf-fortran
           key: netcdf-fortran-4.6.3-gcc${{ matrix.gcc_version }}-${{ runner.os }}-${{ runner.arch }}
