@@ -113,10 +113,10 @@ Some examples of the :literal:`YYYMMDD hhmmss` option are:
   2 hours.
 - etc.
 
-.. _hco-cfg-set-diagnolevdim:
+.. _hco-cfg-set-diagnnolevdim:
 
-DiagNoLevDim
-------------
+DiagnNoLevDim
+-------------
 
 Specifies how many dimensions the :literal:`HEMCO_diagnostics.nc` file
 will have:
@@ -135,7 +135,7 @@ will have:
        with :literal:`(time,lev,lat,lon)` dimensions. **(DEFAULT
        BEHAVIOR)**
 
-.. rubric:: Notes for DiagNoLevDim
+.. rubric:: Notes for DiagnNoLevDim
 
 .. [#B] But if at least one of the diagnostic quantities has a
 	:literal:`lev` dimension, then the created files will have

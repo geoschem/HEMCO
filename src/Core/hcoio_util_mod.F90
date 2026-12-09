@@ -1654,8 +1654,9 @@ CONTAINS
        RETURN
     ENDIF
 
-    ! If file does not exist, check if we can adjust prefYr, prefMt, etc.
-    IF ( .NOT. HasFile .AND. Lct%Dct%DctType /= HCO_CFLAG_EXACT ) THEN
+    ! If file does not exist, and we are not requiring an exact date/time
+    ! match (cycle flag E), check if we can adjust prefYr, prefMt, etc.
+    IF ( .NOT. HasFile .AND. Lct%Dct%Dta%CycleFlag /= HCO_CFLAG_EXACT ) THEN
 
        ! Check if any token exist
        HasYr = ( INDEX(TRIM(Lct%Dct%Dta%ncFile),'YYYY') > 0 )
@@ -3190,11 +3191,11 @@ CONTAINS
 
     ! Check for every grid box if mid point is within mask region.
     ! Set to 1.0 if this is the case.
-!$OMP PARALLEL DO                        &
-!$OMP DEFAULT( SHARED                 )  &
-!$OMP PRIVATE( I, J, ILON, ILAT       )  &
-!$OMP PRIVATE( XDG1, XDG2, YDG1, YDG2 )  &
-!$OMP SCHEDULE( DYNAMIC               )
+    !$OMP PARALLEL DO                                                        &
+    !$OMP DEFAULT( SHARED                                                   )&
+    !$OMP PRIVATE( I, J, ILON, ILAT, XDG1, XDG2, YDG1, YDG2                 )&
+    !$OMP COLLAPSE( 2                                                       )&
+    !$OMP SCHEDULE( STATIC                                                  )
     DO J = 1, HcoState%NY
     DO I = 1, HcoState%NX
 
@@ -3228,7 +3229,7 @@ CONTAINS
 
     ENDDO
     ENDDO
-!$OMP END PARALLEL DO
+    !$OMP END PARALLEL DO
 
     ! Return w/ success
     RC = HCO_SUCCESS
