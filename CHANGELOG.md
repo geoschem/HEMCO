@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased] - TBD
 ### Changed
 - Changed the yield of NOx emitted per lightning flash to 150 mol, applied globally (cf R. Dang et. al, GRL, 2026)
+- Bumped GitHub Actions `actions/checkout` to v7, `actions/setup-python` to v7, `actions/cache` to v6, and `actions/stale` to v11
 
 ## [3.13.1] - 2026-12-01
 ### Added
