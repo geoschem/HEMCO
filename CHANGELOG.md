@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Changed the yield of NOx emitted per lightning flash to 150 mol, applied globally (cf R. Dang et. al, GRL, 2026)
 - Bumped GitHub Actions `actions/checkout` to v7, `actions/setup-python` to v7, `actions/cache` to v6, and `actions/stale` to v11
 
+### Fixed
+- Fixed the sea water density in function `P_SW` of `src/Extensions/ocean_toolbox_mod.F90` (one coefficient, and the last term is quadratic in salinity)
+
 ## [3.13.1] - 2026-12-01
 ### Added
 - Added AI disclosure section to `.github/PULL_REQUEST_TEMPLATE.md`
