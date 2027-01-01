@@ -474,6 +474,29 @@ Specifies the path and name of the :ref:`HEMCO standalone
 <hco-sa-guide>` time description file. This is usually named
 :file:`HEMCO_sa_Time.rc`.
 
+.. _hco-cfg-set-time-zone-units:
+
+Time zone units
+---------------
+
+The :literal:`TIMEZONES` field supplies offsets from UTC. The default
+is :literal:`hours`. If your file stores offsets in minutes, add this
+line to the **Settings** section of :file:`HEMCO_Config.rc` in either
+GEOS-Chem Classic or GCHP:
+
+.. code-block:: text
+
+   Time zone units: minutes
+
+Check the units of the source variable before setting this option.
+A field read as :literal:`count` keeps its original values. For example,
+an offset of 60 minutes selects UTC+1. Reading 60 as hours puts it
+outside the supported range, so the clock falls back to longitude.
+
+The clock still rounds down to a whole hour after conversion. An offset
+of 330 minutes selects UTC+5 and -210 minutes selects UTC-4. Without a
+:literal:`TIMEZONES` field, the clock uses longitude as usual.
+
 .. _hco-cfg-set-unit-tolerance:
 
 Unit tolerance

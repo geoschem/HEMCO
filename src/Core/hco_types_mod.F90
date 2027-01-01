@@ -249,6 +249,7 @@ MODULE HCO_TYPES_MOD
      ! This is necessary to avoid segmentation faults when running with
      ! OpenMP turned on. (bmy, 2/23/15)
      TYPE(Arr2D_Sp), POINTER :: TIMEZONES
+     LOGICAL                 :: TimeZonesInMinutes = .FALSE.
 
      ! Fixed dates to be used for simulation dates
      INTEGER              :: FixYY    = -1

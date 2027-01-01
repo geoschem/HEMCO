@@ -168,7 +168,7 @@ CONTAINS
           RETURN
        ENDIF
 
-       ! If we are reading timezone data (i.e. offsets from UTC in hours)
+       ! If we are reading timezone data (offsets from UTC)
        ! from a file, then we need to initialize the TIMEZONES pointer
        ! variable in hco_clock_mod.F90.  This has to be done only on the
        ! very first emissions timestep, after the call to READLIST_READ.
@@ -178,6 +178,7 @@ CONTAINS
        ! is loaded into a data container. (bmy, 2/23/15)
        IF ( HcoClock_First(HcoState%Clock,.FALSE.) ) THEN
           CALL HcoClock_InitTzPtr( HcoState, RC )
+          IF ( RC /= HCO_SUCCESS ) RETURN
        ENDIF
 
     ENDIF
