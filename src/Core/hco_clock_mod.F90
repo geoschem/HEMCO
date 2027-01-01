@@ -35,9 +35,9 @@
 ! according to the longitude, with each time zone spanning 15 degrees.
 ! More detailed time zones can be provided through an external input file,
 ! specified in the HEMCO configuration file. The field name must be
-! `TIMEZONES`, and the file must contain UTC offsets in hours. If such a
-! file is provided, the time zones are determined based on these values.
-! Minute offsets are ignored, e.g. UTC+9hr30min is treated as UTC+9hr. If
+! `TIMEZONES`. Offsets are in hours unless the configuration setting
+! `Time zone units` is `minutes`. The clock takes the floor of the offset
+! in hours, e.g. UTC+9hr30min is treated as UTC+9hr. If
 ! the input field contains any invalid values (e.g. outside the range of
 ! UTC-12 - UTC+13 hours), the default algorithm is applied.
 !\\
@@ -278,7 +278,7 @@ CONTAINS
 !
 ! !DESCRIPTION: Subroutine HcoClock\_InitTzPtr initializes the TIMEZONES
 !  module variable.  TIMEZONES points to the timezones data (i.e. offsets
-!  from UTC in hours) as read from disk.  If the timezones data file is not
+!  from UTC) as read from disk.  If the timezones data file is not
 !  being used, then the TIMEZONES pointer will be left unassociated.
 !\\
 !\\
@@ -290,6 +290,8 @@ CONTAINS
 !
     USE HCO_STATE_MOD,    ONLY : HCO_State
     USE HCO_EMISLIST_MOD, ONLY : HCO_GetPtr
+    USE HCO_EXTLIST_MOD,  ONLY : GetExtOpt, CoreNr
+    USE HCO_CHARPAK_MOD,  ONLY : TRANLC
 !
 ! !INPUT PARAMETERS:
 !
@@ -315,7 +317,8 @@ CONTAINS
 !
 ! !LOCAL VARIABLES:
 !
-    LOGICAL :: FOUND
+    LOGICAL            :: FOUND, HasUnits
+    CHARACTER(LEN=255) :: Units
 
     ! Make sure HcoClock obj. is associated
     IF ( .NOT. ASSOCIATED(HcoState%Clock) ) THEN
@@ -328,6 +331,28 @@ CONTAINS
     ! Look for the time zone pointer
     CALL HCO_GetPtr ( HcoState, 'TIMEZONES', &
                       HcoState%Clock%TIMEZONES%Val, RC, FOUND=FOUND )
+    IF ( RC /= HCO_SUCCESS ) RETURN
+
+    ! A count field keeps its source values. The pointed-to array may
+    ! belong to the host model, so only convert when looking up an hour.
+    HcoState%Clock%TimeZonesInMinutes = .FALSE.
+    IF ( FOUND ) THEN
+       CALL GetExtOpt( HcoState%Config, CoreNr, 'Time zone units', &
+                       OptValChar=Units, FOUND=HasUnits, RC=RC )
+       IF ( RC /= HCO_SUCCESS ) RETURN
+       IF ( HasUnits ) THEN
+          CALL TRANLC( Units )
+          SELECT CASE ( TRIM(Units) )
+          CASE ( 'minutes' )
+             HcoState%Clock%TimeZonesInMinutes = .TRUE.
+          CASE ( 'hours' )
+             HcoState%Clock%TimeZonesInMinutes = .FALSE.
+          CASE DEFAULT
+             CALL HCO_ERROR( 'Time zone units must be hours or minutes', RC )
+             RETURN
+          END SELECT
+       ENDIF
+    ENDIF
 
     ! Print a message
     IF ( HcoState%amIRoot ) THEN
@@ -845,9 +870,9 @@ CONTAINS
     INTEGER,  INTENT(INOUT)           :: RC        ! Success or failure?
 !
 ! !REMARKS:
-!  Module variable TIMEZONES points to the timezone data (i.e. offsets in
-!  hours from UTC) as read from disk.  The data file containing UTC offsets
-!  is specified in the "NON-EMISSIONS DATA" section of the HEMCO configuraiton
+!  Module variable TIMEZONES points to the raw offsets from UTC in hours
+!  or minutes.  The data file containing UTC offsets
+!  is specified in the "NON-EMISSIONS DATA" section of the HEMCO configuration
 !  file, under the container name "TIMEZONES".
 !
 !  The TIMEZONES module variable is initialized by calling HcoClock_InitTzPtr.
@@ -874,8 +899,8 @@ CONTAINS
 !BOC
     ! Local variables
     REAL(hp)                 :: LON
-    INTEGER                  :: IX, OFFSET
-    LOGICAL                  :: FOUND
+    INTEGER                  :: IX
+    REAL(sp)                 :: Hours
 
     !======================================================================
     ! HcoClock_GetLocal begins here!
@@ -907,13 +932,13 @@ CONTAINS
     IF ( ASSOCIATED(HcoState%Clock%TIMEZONES) ) THEN
        IF ( ASSOCIATED(HcoState%Clock%TIMEZONES%Val) ) THEN
 
-          ! Offset from UTC in hours
-          OFFSET = FLOOR(HcoState%Clock%TIMEZONES%Val(I,J))
-
-          ! Extract time zone index from offset. Index 13 is UTC=0.
-          ! Valid offset is between -12 and +13
-          IF ( OFFSET >= -12 .AND. OFFSET <= 13 ) THEN
-             IX = 13 + OFFSET
+          ! Convert before rounding. Index 13 is UTC, and the 26 bins
+          ! cover whole-hour offsets from -12 through +13. Check bounds
+          ! before FLOOR so large missing values never become integers.
+          Hours = HcoState%Clock%TIMEZONES%Val(I,J)
+          IF ( HcoState%Clock%TimeZonesInMinutes ) Hours = Hours / 60.0_sp
+          IF ( Hours >= -12.0_sp .AND. Hours < 14.0_sp ) THEN
+             IX = 13 + FLOOR(Hours)
           ENDIF
 
        ENDIF

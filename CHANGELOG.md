@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased] - TBD
 ### Added
+- Added a `Time zone units` setting for `TIMEZONES` fields in minutes. Existing configurations still use hours.
 - Added support for Intel LLVM-based Fortran compiler (ifx)
 
 ### Changed
